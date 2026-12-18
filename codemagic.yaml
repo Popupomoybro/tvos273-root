@@ -1,0 +1,55 @@
+workflows:
+  appleTvRoot-tvOS:
+    name: appleTvRoot tvOS 27.3 beta 24K5286g root PoC
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install XcodeGen
+        script: |
+          brew install xcodegen
+      - name: Generate Xcode project
+        script: |
+          xcodegen generate --spec project.yml
+      - name: Show tvOS SDK (debug)
+        script: |
+          xcodebuild -showsdks | grep -i tvos || true
+      - name: Build unsigned arm64e tvOS app
+        script: |
+          set -o pipefail
+          xcodebuild \
+            -project appleTvRoot.xcodeproj \
+            -scheme appleTvRoot \
+            -configuration Release \
+            -sdk appletvos \
+            -arch arm64e \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" CODE_SIGN_ENTITLEMENTS="" \
+            clean build | tee build.log
+      - name: Locate .app
+        script: |
+          APP=$(find build -name 'appleTvRoot.app' -maxdepth 4 | head -1)
+          if [ -z "$APP" ]; then
+            echo "appleTvRoot.app not found"; find build -maxdepth 4 -name '*.app' -exec ls -la {} \; ; exit 1
+          fi
+          echo "APP=$APP" >> $CM_ENV
+          ls -la "$APP"
+          lipo -info "$APP/appleTvRoot"
+          otool -l "$APP/appleTvRoot" | grep -A2 LC_BUILD_VERSION | head -6
+          strings -a "$APP/appleTvRoot" | grep -i 'vnode_link_lock\|clonefile\|AppleAVE2\|24K5286g' | head -6
+      - name: Package .app + .ipa
+        script: |
+          mkdir -p Payload dist
+          ditto -c -k --sequesterRsrc --keepParent "$APP" dist/appleTvRoot.app.zip
+          cp -R "$APP" Payload/
+          rm -f appleTvRoot.ipa dist/appleTvRoot.ipa
+          ditto -c -k --sequesterRsrc --keepParent Payload dist/appleTvRoot.ipa
+          cp dist/appleTvRoot.ipa ./appleTvRoot.ipa
+          rm -rf Payload
+          ls -la dist/ ./appleTvRoot.ipa
+          echo "--- IPA content ---"
+          unzip -l appleTvRoot.ipa | head -25
+    artifacts:
+      - appleTvRoot.ipa
+      - dist/appleTvRoot.app.zip
+      - build.log
