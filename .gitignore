@@ -1,0 +1,8 @@
+build/
+dist/
+Payload/
+*.app
+*.ipa
+*.app.zip
+*.log
+.DS_Store

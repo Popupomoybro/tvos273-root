@@ -1,0 +1,31 @@
+name: appleTvRoot
+options:
+  bundleIdPrefix: com.tvos273
+  deploymentTarget:
+    tvOS: "17.0"
+targets:
+  appleTvRoot:
+    type: application
+    platform: tvOS
+    sources:
+      - path: app
+      - path: shared
+    dependencies: []
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tvos273.root
+        PRODUCT_NAME: appleTvRoot
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGN_IDENTITY: ""
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        TARGETED_DEVICE_FAMILY: "3"
+        SDKROOT: appletvos
+        CLANG_ENABLE_MODULES: YES
+        SWIFT_OBJC_BRIDGING_HEADER: app/Bridging.h
+        SWIFT_VERSION: "5.0"
+        LD_RUNPATH_SEARCH_PATHS: ""
+      configs:
+        Release:
+          SWIFT_OPTIMIZATION_LEVEL: -O
