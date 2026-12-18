@@ -1,5 +1,15 @@
 import UIKit
 
+private weak var g_appDelegate: AppDelegate?
+
+private func tvosLogShim(_ line: UnsafePointer<CChar>?) {
+    guard let line = line else { return }
+    let text = String(cString: line)
+    DispatchQueue.main.async {
+        g_appDelegate?.log(text)
+    }
+}
+
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
 
@@ -37,12 +47,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         window?.rootViewController = vc
         window?.makeKeyAndVisible()
 
-        // C log shim
-        let shim: @convention(c) (UnsafePointer<CChar>?) -> Void = { p in
-            guard let p = p else { return }
-            self.log(String(cString: p))
-        }
-        tvos_set_log(shim)
+        // C log shim (global, context-free function - C callable)
+        g_appDelegate = self
+        tvos_set_log(tvosLogShim)
 
         log("appleTvRoot - tvOS 27.3 beta 24K5286g root PoC")
         log("github actions build, press Play on tvOS remote to stop")
