@@ -1,11 +1,23 @@
 /* trigger_iokit.c - IOKit user-client sweep on the confirmed-live kext set
  * (com.apple.AGXG14P, AppleAVE2UserClient, IOSurfaceRoot, IOGPUFamily...)
+ *
+ * NOTE: IOKitLib.h is not part of the tvOS app SDK, so the sweep is compiled
+ * only when the header exists (iOS/macOS). On tvOS the stage is a no-op and
+ * the kernel attack surface is covered by trigger_vnode.c / trigger_vmo.c.
  */
 #include "runner.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#if defined(__has_include)
+#  if __has_include(<IOKit/IOKitLib.h>)
+#    define TVOS_HAVE_IOKIT 1
+#  endif
+#endif
+
+#ifdef TVOS_HAVE_IOKIT
 #include <unistd.h>
 #include <mach/mach.h>
 #include <CoreFoundation/CoreFoundation.h>
@@ -51,3 +63,14 @@ int trigger_iokit(int mode) {
     tvos_logf("[iokit] sweep done - watch the panic log for the kext name");
     return -1;
 }
+
+#else /* tvOS / no IOKitLib */
+
+int trigger_iokit(int mode) {
+    (void)mode;
+    tvos_logf("[iokit] IOKitLib.h absent in tvOS app SDK - stage skipped");
+    tvos_logf("[iokit] kernel surface is carried by [vnode] (CVE-2026-132409) and [vmo] triggers");
+    return -1;
+}
+
+#endif
