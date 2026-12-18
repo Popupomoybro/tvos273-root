@@ -26,7 +26,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         textView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         textView.backgroundColor = .black
         textView.textColor = .green
+#if !os(tvOS)
         textView.isEditable = false
+#endif
         textView.isSelectable = false
         textView.font = UIFont.monospacedSystemFont(ofSize: 11, weight: .regular)
         textView.text = ""
