@@ -12,11 +12,16 @@
 #include <fcntl.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
 #include <pthread.h>
 #include <sys/sysctl.h>
 #include <mach/mach.h>
 
 static tvos_log_fn g_log = NULL;
+static int g_log_sock = -1;
+static struct sockaddr_in g_log_addr;
 
 void tvos_set_log(tvos_log_fn fn) { g_log = fn; }
 
@@ -28,6 +33,37 @@ void tvos_logf(const char *fmt, ...) {
     va_end(ap);
     if (g_log) g_log(buf);
     else fprintf(stderr, "%s\n", buf);
+    tvos_log_network_send(buf);
+}
+
+void tvos_log_network_init(void) {
+    const char *host = getenv("TVOS_LOG_HOST");
+    const char *port_s = getenv("TVOS_LOG_PORT");
+    if (!host || !*host) host = "192.168.1.125";
+    if (!port_s || !*port_s) port_s = "5144";
+
+    g_log_sock = socket(AF_INET, SOCK_DGRAM, 0);
+    if (g_log_sock < 0) {
+        tvos_logf("[net] socket failed");
+        return;
+    }
+    memset(&g_log_addr, 0, sizeof(g_log_addr));
+    g_log_addr.sin_family = AF_INET;
+    g_log_addr.sin_port = htons((uint16_t)atoi(port_s));
+    if (inet_pton(AF_INET, host, &g_log_addr.sin_addr) <= 0) {
+        tvos_logf("[net] inet_pton failed for %s", host);
+        close(g_log_sock);
+        g_log_sock = -1;
+        return;
+    }
+    tvos_logf("[net] log receiver udp://%s:%s", host, port_s);
+}
+
+void tvos_log_network_send(const char *msg) {
+    if (g_log_sock < 0) return;
+    size_t len = strlen(msg);
+    if (len > 1400) len = 1400;
+    sendto(g_log_sock, msg, len, 0, (struct sockaddr *)&g_log_addr, sizeof(g_log_addr));
 }
 
 int tvos_check_device(void) {
@@ -88,6 +124,7 @@ int tvos_workdir(char *buf, size_t n) {
 }
 
 int tvos_run(int mode) {
+    tvos_log_network_init();
     tvos_logf("=== appleTvRoot - tvOS 27.3 beta (24K5286g) root stage ===");
     if (tvos_check_device() != 0) return -1;
 
