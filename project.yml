@@ -11,8 +11,7 @@ targets:
       - path: Sources/tvOSRootApp.swift
       - path: Sources/ContentView.swift
       - path: Sources/ExploitRunner.c
-      - path: Sources/trigger_vnode_link_lock.c
-      - path: Sources/trigger_vmo_snapshot.c
+      - path: Sources/ExploitRunner.h
     info:
       path: Info.plist
       properties:
