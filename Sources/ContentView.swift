@@ -27,7 +27,6 @@ struct ContentView: View {
                             .font(.system(.body, design: .monospaced))
                             .foregroundColor(.green)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .textSelection(.enabled)
                     }
                     if running {
                         Text("…")
@@ -39,7 +38,6 @@ struct ContentView: View {
                 .padding()
             }
             .navigationTitle("tvOS 27.3 Root")
-            .navigationBarTitleDisplayMode(.inline)
         }
         .onAppear {
             running = true
