@@ -11,10 +11,9 @@ fi
 xcrun -sdk appletvos clang -arch arm64e -isysroot "$SDK" \
     -framework IOKit -framework CoreFoundation \
     -o tvos273-root \
-    main.c krw.c trigger_vnode_link_lock.c trigger_vmo_snapshot.c trigger_iokit.c \
+    main.c krw.c kx_table.c trigger_vnode_link_lock.c trigger_vmo_snapshot.c trigger_iokit.c \
     -lpthread
 
 echo "built ./tvos273-root"
 echo "package into IPA and install on Apple TV 4K 3gen via Xcode Devices / Configurator / Sideloadly"
 echo "run modes: 1=vnode link-lock UAF  2=vmo snapshot  3=IOKit sweep  0=all"
-# triggered build via GitHub Actions
