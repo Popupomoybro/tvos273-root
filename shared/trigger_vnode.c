@@ -162,7 +162,7 @@ int trigger_vnode_link_lock(int mode) {
     pthread_create(&th[5], NULL, monitor,    NULL);
 
     const char *secs = getenv("TVOS_VNODE_SECS");
-    int window = secs ? atoi(secs) : 45;
+    int window = secs ? atoi(secs) : 90;
     if (window < 5) window = 5;
     tvos_logf("[vnode] race window: %ds (victimB constantly relinked vs unlinked)", window);
     for (int i = 0; i < window && !g_stop; i++) usleep(1000 * 1000);
