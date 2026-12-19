@@ -8,6 +8,8 @@
 #include <string.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <sys/types.h>
 #include <pthread.h>
 #include <sys/sysctl.h>
@@ -51,6 +53,36 @@ int tvos_check_device(void) {
         tvos_logf("[!] build mismatch: expected 24K5286g, got %s", build);
         tvos_logf("[!] continue anyway? the vnode link-lock UAF is fixed in release 24K312");
     }
+    return 0;
+}
+
+/* Sandbox-safe scratch dir: tvOS/iOS apps cannot rely on "/tmp/vl" being the
+ * right (or even existing) path - TMPDIR always points at the container tmp. */
+int tvos_workdir(char *buf, size_t n) {
+    const char *t = getenv("TMPDIR");
+    if (!t || !*t) t = "/tmp";
+    char d[256];
+    snprintf(d, sizeof(d), "%s/vl", t);
+    if (mkdir(d, 0777) != 0 && errno != EEXIST) {
+        tvos_logf("[vfs] mkdir %s failed: %s", d, strerror(errno));
+        return -1;
+    }
+    char probe[300];
+    snprintf(probe, sizeof(probe), "%s/.probe", d);
+    int fd = open(probe, O_CREAT | O_RDWR | O_EXCL, 0600);
+    if (fd < 0) {
+        tvos_logf("[vfs] write probe %s failed: %s", probe, strerror(errno));
+        snprintf(d, sizeof(d), "/tmp/vl");
+        if (mkdir(d, 0777) != 0 && errno != EEXIST) {
+            tvos_logf("[vfs] mkdir /tmp/vl failed: %s", strerror(errno));
+            return -1;
+        }
+    } else {
+        close(fd);
+        unlink(probe);
+    }
+    snprintf(buf, n, "%s", d);
+    tvos_logf("[vfs] workdir = %s", buf);
     return 0;
 }
 

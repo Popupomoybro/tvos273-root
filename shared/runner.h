@@ -13,6 +13,7 @@ void tvos_logf(const char *fmt, ...);
 
 int tvos_run(int mode);       /* 0 == root achieved */
 int tvos_check_device(void);  /* 0 == expected build */
+int tvos_workdir(char *buf, size_t n); /* sandbox-safe scratch dir (TMPDIR-based) */
 int trigger_vnode_link_lock(int mode);
 int trigger_vmo_snapshot(int mode);
 int trigger_iokit(int mode);
