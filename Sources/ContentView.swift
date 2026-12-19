@@ -3,6 +3,9 @@ import SwiftUI
 @_silgen_name("run_all_exploits")
 func run_all_exploits()
 
+@_silgen_name("tvos_log")
+func tvos_log(_ message: UnsafePointer<CChar>)
+
 struct LogEntry: Identifiable {
     let id = UUID()
     let text: String
@@ -16,8 +19,8 @@ struct ContentView: View {
     private func log(_ text: String) {
         DispatchQueue.main.async {
             logs.append(LogEntry(text: text))
-            if logs.count > 200 {
-                logs.removeFirst(logs.count - 200)
+            if logs.count > 300 {
+                logs.removeFirst(logs.count - 300)
             }
         }
     }
@@ -29,11 +32,12 @@ struct ContentView: View {
                     ForEach(logs) { entry in
                         Text(entry.text)
                             .font(.system(.body, design: .monospaced))
-                            .foregroundColor(entry.text.hasPrefix("[+]") || entry.text.hasPrefix("PANIC") ? .green : .white)
+                            .foregroundColor(entry.text.hasPrefix("[+]") || entry.text.hasPrefix("PANIC") ? .green : (entry.text.hasPrefix("[-]") || entry.text.hasPrefix("[!]") ? .yellow : .white))
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .textSelection(.disabled)
                     }
                     if running {
-                        Text(">>> exploits running, no timeout <<<")
+                        Text(">>> exploits running — no timeout, wait for kernel panic <<<")
                             .font(.system(.body, design: .monospaced))
                             .foregroundColor(.yellow)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -64,4 +68,11 @@ struct ContentView: View {
             }
         }
     }
+}
+
+// Экспортируем для вызова из C
+@_silgen_name("tvos_log_swift")
+func tvos_log_swift(_ message: UnsafePointer<CChar>) {
+    let s = String(cString: message)
+    log(s)
 }
