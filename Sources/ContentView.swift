@@ -11,6 +11,7 @@ struct LogEntry: Identifiable {
 struct ContentView: View {
     @State private var logs: [LogEntry] = []
     @State private var running = false
+    @State private var finished = false
 
     private func log(_ text: String) {
         DispatchQueue.main.async {
@@ -34,6 +35,12 @@ struct ContentView: View {
                             .foregroundColor(.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    if finished {
+                        Text("[*] Done. No triggers won — needs device iteration (heap grooming on real Apple TV).")
+                            .font(.system(.body, design: .monospaced))
+                            .foregroundColor(.yellow)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
                 .padding()
             }
@@ -46,7 +53,16 @@ struct ContentView: View {
                 run_all_exploits()
                 DispatchQueue.main.async {
                     running = false
+                    finished = true
                     log("[*] Exploit attempts finished")
+                }
+            }
+            // Таймаут на случай, если триггеры зависнут
+            DispatchQueue.main.asyncAfter(deadline: .now() + 30) {
+                if running {
+                    running = false
+                    finished = true
+                    log("[!] Timeout 30s — triggers still running, stopping")
                 }
             }
         }
