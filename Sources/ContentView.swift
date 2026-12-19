@@ -30,13 +30,13 @@ struct ContentView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     if running {
-                        Text("…")
+                        Text("…working…")
                             .font(.system(.body, design: .monospaced))
-                            .foregroundColor(.secondary)
+                            .foregroundColor(.yellow)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     if finished {
-                        Text("[*] Done. No triggers won — needs device iteration (heap grooming on real Apple TV).")
+                        Text("[!] Session ended. Check panic log if device rebooted.")
                             .font(.system(.body, design: .monospaced))
                             .foregroundColor(.yellow)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -48,21 +48,14 @@ struct ContentView: View {
         }
         .onAppear {
             running = true
-            log("[*] tvOS 27.3 beta auto-exploit starting…")
+            log("[*] tvOS 27.3 beta 24K5286g — Apple TV 4K 3gen (T8110)")
+            log("[*] Auto-exploit starting… nothing to tap")
             DispatchQueue.global(qos: .userInitiated).async {
                 run_all_exploits()
                 DispatchQueue.main.async {
                     running = false
                     finished = true
-                    log("[*] Exploit attempts finished")
-                }
-            }
-            // Таймаут на случай, если триггеры зависнут
-            DispatchQueue.main.asyncAfter(deadline: .now() + 30) {
-                if running {
-                    running = false
-                    finished = true
-                    log("[!] Timeout 30s — triggers still running, stopping")
+                    log("[*] Exploit session ended")
                 }
             }
         }
