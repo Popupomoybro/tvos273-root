@@ -30,6 +30,3 @@ targets:
       CLANG_ENABLE_OBJC_ARC: YES
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
       ENABLE_BITCODE: NO
-    postBuildScripts:
-      - path: Scripts/codesign_strip.sh
-        name: Disable code signing
