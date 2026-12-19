@@ -33,3 +33,6 @@ targets:
       CLANG_ENABLE_OBJC_ARC: YES
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
       ENABLE_BITCODE: NO
+    frameworks:
+      - IOKit
+      - CoreFoundation
