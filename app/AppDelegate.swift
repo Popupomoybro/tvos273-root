@@ -84,7 +84,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         textView.layer.borderWidth = 1.0
         textView.layer.borderColor = UIColor(red: 0.2, green: 0.8, blue: 0.4, alpha: 0.6).cgColor
         textView.textContainerInset = UIEdgeInsets(top: 14, left: 14, bottom: 14, right: 14)
-        textView.isEditable = false
         textView.isSelectable = false
         textView.font = UIFont.monospacedSystemFont(ofSize: 11, weight: .regular)
         textView.translatesAutoresizingMaskIntoConstraints = false
