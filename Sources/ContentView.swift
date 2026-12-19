@@ -16,7 +16,7 @@ struct ContentView: View {
     @State private var running = false
     @State private var finished = false
 
-    private func log(_ text: String) {
+    private func addLog(_ text: String) {
         DispatchQueue.main.async {
             logs.append(LogEntry(text: text))
             if logs.count > 300 {
@@ -34,7 +34,6 @@ struct ContentView: View {
                             .font(.system(.body, design: .monospaced))
                             .foregroundColor(entry.text.hasPrefix("[+]") || entry.text.hasPrefix("PANIC") ? .green : (entry.text.hasPrefix("[-]") || entry.text.hasPrefix("[!]") ? .yellow : .white))
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .textSelection(.disabled)
                     }
                     if running {
                         Text(">>> exploits running — no timeout, wait for kernel panic <<<")
@@ -55,15 +54,15 @@ struct ContentView: View {
         }
         .onAppear {
             running = true
-            log("[*] tvOS 27.3 beta 24K5286g — Apple TV 4K 3gen (T8110)")
-            log("[*] Auto-exploit starting… nothing to tap")
+            addLog("[*] tvOS 27.3 beta 24K5286g — Apple TV 4K 3gen (T8110)")
+            addLog("[*] Auto-exploit starting… nothing to tap")
             DispatchQueue.global(qos: .userInitiated).async {
                 run_all_exploits()
                 DispatchQueue.main.async {
                     running = false
                     finished = true
-                    log("[*] Exploit session ended")
-                    log("[!] If device panicked — check Xcode Device Logs on your Mac")
+                    addLog("[*] Exploit session ended")
+                    addLog("[!] If device panicked — check Xcode Device Logs on your Mac")
                 }
             }
         }
@@ -74,5 +73,5 @@ struct ContentView: View {
 @_silgen_name("tvos_log_swift")
 func tvos_log_swift(_ message: UnsafePointer<CChar>) {
     let s = String(cString: message)
-    log(s)
+    addLog(s)
 }
