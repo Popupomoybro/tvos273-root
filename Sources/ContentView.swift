@@ -11,25 +11,32 @@ struct LogEntry: Identifiable {
     let text: String
 }
 
+class LogStore: ObservableObject {
+    @Published var logs: [LogEntry] = []
+    static let shared = LogStore()
+    func addLog(_ text: String) {
+        logs.append(LogEntry(text: text))
+        if logs.count > 300 { logs.removeFirst(logs.count - 300) }
+    }
+}
+
+// Экспортируем для вызова из C
+@_silgen_name("tvos_log_swift")
+func tvos_log_swift(_ message: UnsafePointer<CChar>) {
+    let s = String(cString: message)
+    LogStore.shared.addLog(s)
+}
+
 struct ContentView: View {
-    @State private var logs: [LogEntry] = []
+    @StateObject private var store = LogStore.shared
     @State private var running = false
     @State private var finished = false
-
-    private func addLog(_ text: String) {
-        DispatchQueue.main.async {
-            logs.append(LogEntry(text: text))
-            if logs.count > 300 {
-                logs.removeFirst(logs.count - 300)
-            }
-        }
-    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
-                    ForEach(logs) { entry in
+                    ForEach(store.logs) { entry in
                         Text(entry.text)
                             .font(.system(.body, design: .monospaced))
                             .foregroundColor(entry.text.hasPrefix("[+]") || entry.text.hasPrefix("PANIC") ? .green : (entry.text.hasPrefix("[-]") || entry.text.hasPrefix("[!]") ? .yellow : .white))
@@ -54,24 +61,17 @@ struct ContentView: View {
         }
         .onAppear {
             running = true
-            addLog("[*] tvOS 27.3 beta 24K5286g — Apple TV 4K 3gen (T8110)")
-            addLog("[*] Auto-exploit starting… nothing to tap")
+            LogStore.shared.addLog("[*] tvOS 27.3 beta 24K5286g — Apple TV 4K 3gen (T8110)")
+            LogStore.shared.addLog("[*] Auto-exploit starting… nothing to tap")
             DispatchQueue.global(qos: .userInitiated).async {
                 run_all_exploits()
                 DispatchQueue.main.async {
                     running = false
                     finished = true
-                    addLog("[*] Exploit session ended")
-                    addLog("[!] If device panicked — check Xcode Device Logs on your Mac")
+                    LogStore.shared.addLog("[*] Exploit session ended")
+                    LogStore.shared.addLog("[!] If device panicked — check Xcode Device Logs on your Mac")
                 }
             }
         }
     }
-}
-
-// Экспортируем для вызова из C
-@_silgen_name("tvos_log_swift")
-func tvos_log_swift(_ message: UnsafePointer<CChar>) {
-    let s = String(cString: message)
-    addLog(s)
 }
