@@ -54,14 +54,12 @@ struct ContentView: View {
                         }
                         .buttonStyle(.plain)
                         .focusable(true)
-                        .focusEffect(true)
                     }
                 }
                 .padding(.horizontal, 40)
                 .padding(.top, 80)
             }
             .navigationTitle("tvOS 27.3 Root Vectors")
-            .navigationBarTitleDisplayMode(.large)
         }
     }
 }
@@ -120,6 +118,5 @@ struct DetailView: View {
             .padding(40)
         }
         .navigationTitle(row.title)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
