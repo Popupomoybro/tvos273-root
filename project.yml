@@ -1,10 +1,10 @@
-name: tvOSRoot
+name: appleTvRoot
 options:
   bundleIdPrefix: com.vladek
   deploymentTarget:
     tvOS: 17.0
 targets:
-  tvOSRoot:
+  appleTvRoot:
     type: application
     platform: tvOS
     sources:
