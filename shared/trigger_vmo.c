@@ -11,6 +11,8 @@
 #include "runner.h"
 #include "krw.h"
 
+extern uint64_t g_vmalloc_leak; /* defined in krw.c */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
