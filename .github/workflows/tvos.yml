@@ -1,4 +1,4 @@
-name: tvos-probe
+name: tvos-test
 
 on:
   push:
@@ -10,74 +10,8 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-
-      - name: Debug environment
-        run: |
+      - run: |
           echo "=== PWD ===" && pwd
           echo "=== FILES ===" && ls -la
           echo "=== XCODE ===" && xcodebuild -version | head -3
           echo "=== TVOS SDK ===" && xcrun -sdk appletvos --show-sdk-path || echo "NO TVOS SDK"
-
-      - name: Build tvOS arm64e root PoC
-        run: |
-          set -x
-          SDK=$(xcrun -sdk appletvos --show-sdk-path)
-          echo "SDK=$SDK"
-          xcrun -sdk appletvos clang -arch arm64e -isysroot "$SDK" \
-              -framework IOKit -framework CoreFoundation \
-              -o tvos273-root \
-              main.c krw.c kx_table.c trigger_vnode_link_lock.c trigger_vmo_snapshot.c trigger_iokit.c \
-              -lpthread
-          file tvos273-root 2>/dev/null || true
-
-      - name: Package unsigned tvOS IPA
-        run: |
-          APP=dist/Payload/tvos273-root.app
-          mkdir -p "$APP"
-          cp tvos273-root "$APP/tvos273-root"
-          chmod +x "$APP/tvos273-root"
-          cat > "$APP/Info.plist" <<'PLIST'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-	<key>CFBundleDevelopmentRegion</key>
-	<string>en</string>
-	<key>CFBundleDisplayName</key>
-	<string>tvos273-root</string>
-	<key>CFBundleExecutable</key>
-	<string>tvos273-root</string>
-	<key>CFBundleIdentifier</key>
-	<string>com.vladek.tvos273root</string>
-	<key>CFBundleInfoDictionaryVersion</key>
-	<string>6.0</string>
-	<key>CFBundleName</key>
-	<string>tvos273-root</string>
-	<key>CFBundlePackageType</key>
-	<string>APPL</string>
-	<key>CFBundleShortVersionString</key>
-	<string>1.0</string>
-	<key>CFBundleVersion</key>
-	<string>1</string>
-	<key>LSRequiresIPhoneOS</key>
-	<false/>
-	<key>UIRequiredDeviceCapabilities</key>
-	<array>
-		<string>arm64</string>
-	</array>
-	<key>UISupportedInterfaceOrientations</key>
-	<array>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
-	</array>
-</dict>
-</plist>
-PLIST
-          (cd dist && zip -qry tvos273-root-unsigned.ipa Payload)
-          ls -la dist/tvos273-root-unsigned.ipa
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tvos273-root-unsigned-ipa
-          path: dist/tvos273-root-unsigned.ipa
-          if-no-files-found: error
