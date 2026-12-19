@@ -15,3 +15,4 @@ jobs:
           echo "=== FILES ===" && ls -la
           echo "=== XCODE ===" && xcodebuild -version | head -3
           echo "=== TVOS SDK ===" && xcrun -sdk appletvos --show-sdk-path || echo "NO TVOS SDK"
+# rebuild trigger
