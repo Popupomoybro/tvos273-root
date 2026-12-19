@@ -81,3 +81,4 @@ PLIST
           name: tvos273-root-unsigned-ipa
           path: tvos273/tvos273-root/dist/tvos273-root-unsigned.ipa
           if-no-files-found: error
+# manual trigger via push
