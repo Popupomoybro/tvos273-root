@@ -4,7 +4,13 @@ on:
   push:
     branches: [main]
     paths:
-      - 'tvos273/**'
+      - 'build.sh'
+      - 'krw.c'
+      - 'krw.h'
+      - 'kx_table.c'
+      - 'kx_table.h'
+      - 'main.c'
+      - 'trigger_*.c'
       - '.github/workflows/tvos.yml'
   workflow_dispatch:
 
@@ -23,13 +29,11 @@ jobs:
           xcrun -sdk appletvos --show-sdk-path
 
       - name: Build tvOS arm64e root PoC
-        working-directory: tvos273/tvos273-root
         run: |
           chmod +x build.sh
           ./build.sh
 
       - name: Package unsigned tvOS IPA
-        working-directory: tvos273/tvos273-root
         run: |
           APP=dist/Payload/tvos273-root.app
           mkdir -p "$APP"
@@ -79,6 +83,5 @@ PLIST
       - uses: actions/upload-artifact@v4
         with:
           name: tvos273-root-unsigned-ipa
-          path: tvos273/tvos273-root/dist/tvos273-root-unsigned.ipa
+          path: dist/tvos273-root-unsigned.ipa
           if-no-files-found: error
-# manual trigger via push
