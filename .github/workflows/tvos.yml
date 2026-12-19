@@ -3,15 +3,6 @@ name: tvos-probe
 on:
   push:
     branches: [main]
-    paths:
-      - 'build.sh'
-      - 'krw.c'
-      - 'krw.h'
-      - 'kx_table.c'
-      - 'kx_table.h'
-      - 'main.c'
-      - 'trigger_*.c'
-      - '.github/workflows/tvos.yml'
   workflow_dispatch:
 
 permissions:
@@ -23,15 +14,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Toolchain
+      - name: Debug environment
         run: |
-          xcodebuild -version
-          xcrun -sdk appletvos --show-sdk-path
+          echo "=== PWD ===" && pwd
+          echo "=== FILES ===" && ls -la
+          echo "=== XCODE ===" && xcodebuild -version | head -3
+          echo "=== TVOS SDK ===" && xcrun -sdk appletvos --show-sdk-path || echo "NO TVOS SDK"
 
       - name: Build tvOS arm64e root PoC
         run: |
-          chmod +x build.sh
-          ./build.sh
+          set -x
+          SDK=$(xcrun -sdk appletvos --show-sdk-path)
+          echo "SDK=$SDK"
+          xcrun -sdk appletvos clang -arch arm64e -isysroot "$SDK" \
+              -framework IOKit -framework CoreFoundation \
+              -o tvos273-root \
+              main.c krw.c kx_table.c trigger_vnode_link_lock.c trigger_vmo_snapshot.c trigger_iokit.c \
+              -lpthread
+          file tvos273-root 2>/dev/null || true
 
       - name: Package unsigned tvOS IPA
         run: |
@@ -78,7 +78,6 @@ jobs:
 PLIST
           (cd dist && zip -qry tvos273-root-unsigned.ipa Payload)
           ls -la dist/tvos273-root-unsigned.ipa
-          unzip -l dist/tvos273-root-unsigned.ipa | head -20
 
       - uses: actions/upload-artifact@v4
         with:
