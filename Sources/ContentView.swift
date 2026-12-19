@@ -6,7 +6,7 @@ func run_all_exploits()
 @_silgen_name("tvos_log")
 func tvos_log(_ message: UnsafePointer<CChar>)
 
-struct LogEntry: Identifiable {
+struct LogEntry: Identifiable, Equatable {
     let id = UUID()
     let text: String
 }
@@ -16,7 +16,7 @@ class LogStore: ObservableObject {
     static let shared = LogStore()
     func addLog(_ text: String) {
         logs.append(LogEntry(text: text))
-        if logs.count > 300 { logs.removeFirst(logs.count - 300) }
+        if logs.count > 500 { logs.removeFirst(logs.count - 500) }
     }
 }
 
@@ -31,31 +31,47 @@ struct ContentView: View {
     @StateObject private var store = LogStore.shared
     @State private var running = false
     @State private var finished = false
+    @State private var scrollToId: UUID? = nil
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 2) {
-                    ForEach(store.logs) { entry in
-                        Text(entry.text)
-                            .font(.system(.body, design: .monospaced))
-                            .foregroundColor(entry.text.hasPrefix("[+]") || entry.text.hasPrefix("PANIC") ? .green : (entry.text.hasPrefix("[-]") || entry.text.hasPrefix("[!]") ? .yellow : .white))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    if running {
-                        Text(">>> exploits running — no timeout, wait for kernel panic <<<")
-                            .font(.system(.body, design: .monospaced))
-                            .foregroundColor(.yellow)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    if finished {
-                        Text("[!] Session ended — copy /tmp/tvos_exploit.log from device")
-                            .font(.system(.body, design: .monospaced))
-                            .foregroundColor(.orange)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 2) {
+                        ForEach(store.logs) { entry in
+                            Text(entry.text)
+                                .font(.system(.body, design: .monospaced))
+                                .foregroundColor(entry.text.hasPrefix("[+]") || entry.text.hasPrefix("PANIC") ? .green : (entry.text.hasPrefix("[-]") || entry.text.hasPrefix("[!]") ? .yellow : .white))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .id(entry.id)
+                        }
+                        if running {
+                            Text(">>> exploits running — no timeout, wait for kernel panic <<<")
+                                .font(.system(.body, design: .monospaced))
+                                .foregroundColor(.yellow)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .id("running")
+                        }
+                        if finished {
+                            Text("[!] Session ended — copy /tmp/tvos_exploit.log from device")
+                                .font(.system(.body, design: .monospaced))
+                                .foregroundColor(.orange)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .id("finished")
+                        }
                     }
                 }
                 .padding()
+                .onChange(of: store.logs.count) { _, _ in
+                    if let last = store.logs.last {
+                        withAnimation {
+                            scrollToId = last.id
+                        }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                            proxy.scrollTo(last.id, anchor: .bottom)
+                        }
+                    }
+                }
             }
             .navigationTitle("tvOS 27.3 Root Logs")
         }
