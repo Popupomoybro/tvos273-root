@@ -16,35 +16,40 @@ struct ContentView: View {
     private func log(_ text: String) {
         DispatchQueue.main.async {
             logs.append(LogEntry(text: text))
+            // Много логов — только последние 200 на экране
+            if logs.count > 200 {
+                logs.removeFirst(logs.count - 200)
+            }
         }
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 4) {
+                LazyVStack(alignment: .leading, spacing: 2) {
                     ForEach(logs) { entry in
                         Text(entry.text)
                             .font(.system(.body, design: .monospaced))
-                            .foregroundColor(.green)
+                            .foregroundColor(entry.text.hasPrefix("[+]") || entry.text.hasPrefix("PANIC") ? .green : .white)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .textSelection(.enabled)
                     }
                     if running {
-                        Text("…working…")
+                        Text(">>> exploits running, no timeout <<<")
                             .font(.system(.body, design: .monospaced))
                             .foregroundColor(.yellow)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     if finished {
-                        Text("[!] Session ended. Check panic log if device rebooted.")
+                        Text("[!] Session ended — copy /tmp/tvos_exploit.log from device")
                             .font(.system(.body, design: .monospaced))
-                            .foregroundColor(.yellow)
+                            .foregroundColor(.orange)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                 .padding()
             }
-            .navigationTitle("tvOS 27.3 Root")
+            .navigationTitle("tvOS 27.3 Root Logs")
         }
         .onAppear {
             running = true
@@ -56,6 +61,7 @@ struct ContentView: View {
                     running = false
                     finished = true
                     log("[*] Exploit session ended")
+                    log("[!] If device panicked — check Xcode Device Logs on your Mac")
                 }
             }
         }
