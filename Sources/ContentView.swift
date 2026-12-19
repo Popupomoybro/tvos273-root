@@ -1,8 +1,10 @@
 import SwiftUI
 
+@_silgen_name("run_all_exploits")
+func run_all_exploits()
+
 struct ContentView: View {
     @State private var status = "Starting exploit..."
-    @State private var done = false
 
     var body: some View {
         VStack(spacing: 20) {
@@ -15,14 +17,9 @@ struct ContentView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
-            runExploits()
+            status = "Running triggers..."
+            run_all_exploits()
+            status = "Exploit attempts finished"
         }
-    }
-
-    private func runExploits() {
-        status = "Running triggers..."
-        ExploitRunner.runAllExploits()
-        status = "Exploit attempts finished"
-        done = true
     }
 }
