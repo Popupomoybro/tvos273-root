@@ -1,10 +1,19 @@
 import SwiftUI
 
-@_silgen_name("run_all_exploits")
-func run_all_exploits()
+@_silgen_name("run_vnode_trigger")
+func run_vnode_trigger()
 
-@_silgen_name("tvos_log")
-func tvos_log(_ message: UnsafePointer<CChar>)
+@_silgen_name("run_vmo_trigger")
+func run_vmo_trigger()
+
+@_silgen_name("run_upl_trigger")
+func run_upl_trigger()
+
+@_silgen_name("run_phystokv_trigger")
+func run_phystokv_trigger()
+
+@_silgen_name("run_iokit_trigger")
+func run_iokit_trigger()
 
 struct LogEntry: Identifiable {
     let id = UUID()
@@ -15,8 +24,12 @@ class LogStore: ObservableObject {
     @Published var logs: [LogEntry] = []
     static let shared = LogStore()
     func addLog(_ text: String) {
-        logs.append(LogEntry(text: text))
-        if logs.count > 500 { logs.removeFirst(logs.count - 500) }
+        DispatchQueue.main.async {
+            self.logs.append(LogEntry(text: text))
+            if self.logs.count > 500 {
+                self.logs.removeFirst(self.logs.count - 500)
+            }
+        }
     }
 }
 
@@ -33,47 +46,125 @@ struct ContentView: View {
 
     var body: some View {
         NavigationStack {
-            List(store.logs) { entry in
-                Text(entry.text)
-                    .font(.system(.body, design: .monospaced))
-                    .foregroundColor(entry.text.hasPrefix("[+]") || entry.text.hasPrefix("PANIC") ? .green : (entry.text.hasPrefix("[-]") || entry.text.hasPrefix("[!]") ? .yellow : .white))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .listRowBackground(Color.black.opacity(0.05))
-            }
-            .listStyle(.plain)
-            .overlay {
-                if running {
-                    Text(">>> exploits running — no timeout, wait for kernel panic <<<")
-                        .font(.system(.body, design: .monospaced))
-                        .foregroundColor(.yellow)
-                        .padding()
-                        .background(Color.black.opacity(0.6))
-                        .cornerRadius(8)
+            List {
+                Section {
+                    Text("Build: 24K5286g\nDevice: AppleTV14,1 (T8110)\nKernel: Darwin 27.3.0")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
                 }
-                if finished {
-                    Text("[!] Session ended — copy /tmp/tvos_exploit.log from device")
-                        .font(.system(.body, design: .monospaced))
-                        .foregroundColor(.orange)
+
+                Section("Векторы рутирования") {
+                    Button {
+                        LogStore.shared.addLog("[V1] vnode link-lock UAF (CVE-2026-132409) — start")
+                        run_vnode_trigger()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("V1. Vnode link-lock UAF")
+                                .font(.headline)
+                            Text("Живой в 24K5286g. Маркер фикса отсутствует.")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .padding()
-                        .background(Color.black.opacity(0.6))
+                        .background(Color.black.opacity(0.08))
                         .cornerRadius(8)
+                    }
+                    .buttonStyle(.plain)
+                    .focusable(true)
+
+                    Button {
+                        LogStore.shared.addLog("[V2] vmo-snapshot UAF — start")
+                        run_vmo_trigger()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("V2. Vmo-snapshot UAF")
+                                .font(.headline)
+                            Text("clonefile + ftruncate + stale-size mmap fault")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
+                        .background(Color.black.opacity(0.08))
+                        .cornerRadius(8)
+                    }
+                    .buttonStyle(.plain)
+                    .focusable(true)
+
+                    Button {
+                        LogStore.shared.addLog("[V3] UPL retype UAF — start")
+                        run_upl_trigger()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("V3. UPL retype UAF")
+                                .font(.headline)
+                            Text("vm_upl_sk_retype_back kalloc_type confusion")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
+                        .background(Color.black.opacity(0.08))
+                        .cornerRadius(8)
+                    }
+                    .buttonStyle(.plain)
+                    .focusable(true)
+
+                    Button {
+                        LogStore.shared.addLog("[V4] phystokv_reason — start")
+                        run_phystokv_trigger()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("V4. phystokv_reason probe")
+                                .font(.headline)
+                            Text("Физический→виртуальный перенос страниц")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
+                        .background(Color.black.opacity(0.08))
+                        .cornerRadius(8)
+                    }
+                    .buttonStyle(.plain)
+                    .focusable(true)
+
+                    Button {
+                        LogStore.shared.addLog("[V5] IOKit sweep — start")
+                        run_iokit_trigger()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("V5. IOKit user-client sweep")
+                                .font(.headline)
+                            Text("AGXAcceleratorG14P, AppleAVE2UserClient, IOSurfaceRoot")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
+                        .background(Color.black.opacity(0.08))
+                        .cornerRadius(8)
+                    }
+                    .buttonStyle(.plain)
+                    .focusable(true)
+                }
+
+                Section("Логи") {
+                    ForEach(store.logs) { entry in
+                        Text(entry.text)
+                            .font(.system(.body, design: .monospaced))
+                            .foregroundColor(entry.text.hasPrefix("[+]") || entry.text.hasPrefix("PANIC") ? .green : (entry.text.hasPrefix("[-]") || entry.text.hasPrefix("[!]") ? .yellow : .white))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
             }
-            .navigationTitle("tvOS 27.3 Root Logs")
+            .navigationTitle("tvOS 27.3 Root")
         }
         .onAppear {
-            running = true
             LogStore.shared.addLog("[*] tvOS 27.3 beta 24K5286g — Apple TV 4K 3gen (T8110)")
-            LogStore.shared.addLog("[*] Auto-exploit starting… nothing to tap")
-            DispatchQueue.global(qos: .userInitiated).async {
-                run_all_exploits()
-                DispatchQueue.main.async {
-                    running = false
-                    finished = true
-                    LogStore.shared.addLog("[*] Exploit session ended")
-                    LogStore.shared.addLog("[!] If device panicked — check Xcode Device Logs on your Mac")
-                }
-            }
+            LogStore.shared.addLog("[*] Kernel: Darwin 27.3.0, xnu-13432.60.57~13")
+            LogStore.shared.addLog("[*] Выберите вектор для запуска")
         }
     }
 }
