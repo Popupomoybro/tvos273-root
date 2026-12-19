@@ -16,7 +16,6 @@ struct ContentView: View {
     private func log(_ text: String) {
         DispatchQueue.main.async {
             logs.append(LogEntry(text: text))
-            // Много логов — только последние 200 на экране
             if logs.count > 200 {
                 logs.removeFirst(logs.count - 200)
             }
@@ -32,7 +31,6 @@ struct ContentView: View {
                             .font(.system(.body, design: .monospaced))
                             .foregroundColor(entry.text.hasPrefix("[+]") || entry.text.hasPrefix("PANIC") ? .green : .white)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .textSelection(.enabled)
                     }
                     if running {
                         Text(">>> exploits running, no timeout <<<")
