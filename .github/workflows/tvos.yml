@@ -1,0 +1,57 @@
+name: tvos-app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Environment
+        run: |
+          set -euo pipefail
+          echo "=== XCODE ===" && xcodebuild -version | head -3
+          echo "=== TVOS SDK ===" && xcrun -sdk appletvos --show-sdk-path
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Build appleTvRoot.app (tvOS arm64e, unsigned)
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project appleTvRoot.xcodeproj \
+            -scheme appleTvRoot \
+            -configuration Release \
+            -destination 'generic/platform=tvOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY= \
+            build
+          APP=$(find build -type d -name "appleTvRoot.app" | head -1)
+          test -n "$APP" || { echo "no .app produced"; exit 1; }
+          echo "APP=$APP"
+          file "$APP/appleTvRoot" || true
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP=$(find build -type d -name "appleTvRoot.app" | head -1)
+          rm -rf dist && mkdir -p dist/Payload
+          cp -R "$APP" dist/Payload/
+          (cd dist && zip -qry appleTvRoot-unsigned.ipa Payload)
+          ls -la dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appleTvRoot-unsigned-ipa
+          path: dist/appleTvRoot-unsigned.ipa
+          if-no-files-found: error

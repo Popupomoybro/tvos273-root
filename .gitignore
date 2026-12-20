@@ -1,8 +1,14 @@
+# Xcode / xcodegen artifacts
+appleTvRoot.xcodeproj/
 build/
+DerivedData/
 dist/
-Payload/
-*.app
-*.ipa
-*.app.zip
-*.log
+*.xcworkspace/
+xcuserdata/
+
+# macOS
 .DS_Store
+
+# python
+__pycache__/
+*.pyc
